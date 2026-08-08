@@ -47,6 +47,18 @@ jobs:
           print(match["udid"])
           ')"
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+      - name: Configurer le simulateur en français
+        shell: bash
+        run: |
+          DEVICE_ID='${{ steps.simulator.outputs.device_id }}'
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl spawn "$DEVICE_ID" defaults write NSGlobalDomain AppleLanguages -array fr
+          xcrun simctl spawn "$DEVICE_ID" defaults write NSGlobalDomain AppleLocale -string fr_FR
+          xcrun simctl spawn "$DEVICE_ID" defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
+          xcrun simctl shutdown "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID"
+          xcrun simctl bootstatus "$DEVICE_ID" -b
       - name: Capturer les vues de démonstration
         working-directory: ios
         run: |
