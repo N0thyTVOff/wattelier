@@ -1,0 +1,80 @@
+name: iOS · Captures App Store
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: ${{ matrix.family }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: iphone-6.9
+            candidates: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+          - family: ipad-13
+            candidates: 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+      - name: Choisir le simulateur
+        id: simulator
+        env:
+          CANDIDATES: ${{ matrix.candidates }}
+        shell: bash
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, os, sys
+          devices = [item for runtime in json.load(sys.stdin)["devices"].values() for item in runtime]
+          candidates = os.environ["CANDIDATES"].split("|")
+          match = next((item for name in candidates for item in devices if item["name"] == name), None)
+          if match is None:
+              raise SystemExit("Aucun simulateur compatible parmi : " + ", ".join(candidates))
+          print(match["udid"])
+          ')"
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+      - name: Capturer les vues de démonstration
+        working-directory: ios
+        run: |
+          xcodebuild test \
+            -project Wattelier.xcodeproj \
+            -scheme Wattelier \
+            -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}' \
+            -only-testing:WattelierUITests/WattelierUITests/testAppStoreScreenshots \
+            -resultBundlePath AppStoreScreenshots.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Exporter des JPG RVB sans transparence
+        working-directory: ios
+        shell: bash
+        run: |
+          mkdir -p "AppStoreScreenshots-${{ matrix.family }}/raw"
+          xcrun xcresulttool export attachments \
+            --path AppStoreScreenshots.xcresult \
+            --output-path "AppStoreScreenshots-${{ matrix.family }}/raw"
+          find "AppStoreScreenshots-${{ matrix.family }}/raw" -type f -name '*.png' -print0 | while IFS= read -r -d '' source; do
+            base="$(basename "${source%.png}")"
+            sips -s format jpeg -s formatOptions 95 "$source" \
+              --out "AppStoreScreenshots-${{ matrix.family }}/${base}.jpg"
+          done
+          test "$(find "AppStoreScreenshots-${{ matrix.family }}" -maxdepth 1 -name '*.jpg' | wc -l | tr -d ' ')" -eq 5
+          rm -rf "AppStoreScreenshots-${{ matrix.family }}/raw"
+          for image in "AppStoreScreenshots-${{ matrix.family }}"/*.jpg; do
+            file "$image"
+            sips -g pixelWidth -g pixelHeight -g space "$image"
+          done
+      - name: Publier les captures
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: app-store-${{ matrix.family }}
+          path: ios/AppStoreScreenshots-${{ matrix.family }}/*.jpg
+          retention-days: 30
+          if-no-files-found: error
