@@ -73,8 +73,6 @@ jobs:
           DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
           MARKETING_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1.0.0' || inputs.version }}'
           CURRENT_PROJECT_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1' || inputs.build }}'
-          CODE_SIGNING_ALLOWED=NO
-          CODE_SIGNING_REQUIRED=NO
       - name: Vérifier le manifeste archivé
         run: |
           APP_PLIST="$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app/Info.plist"

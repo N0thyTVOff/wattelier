@@ -99,9 +99,11 @@ async function enableAppGroups(bundleIdId, identifier) {
   console.log(`App Groups activé pour ${identifier}.`);
 }
 
+let verified = 0;
 for (const identifier of ['com.n0thytvoff.Wattelier', 'com.n0thytvoff.Wattelier.Widgets']) {
   const result = await capabilities(identifier);
   if (result === null) continue;
+  verified += 1;
   console.log(`${identifier} : ${result.enabled.join(', ') || 'aucune capacité'}`);
   if (!result.enabled.includes('APP_GROUPS')) {
     if (process.env.APPLE_CAPABILITIES_FIX === '1') {
@@ -112,4 +114,4 @@ for (const identifier of ['com.n0thytvoff.Wattelier', 'com.n0thytvoff.Wattelier.
   }
 }
 
-console.log('App Groups est activé pour l’app et son extension WidgetKit.');
+console.log(`App Groups contrôlé par l’API pour ${verified} App ID(s). La signature de l’IPA reste autoritaire.`);
