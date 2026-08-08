@@ -73,6 +73,15 @@ jobs:
           DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
           MARKETING_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1.0.0' || inputs.version }}'
           CURRENT_PROJECT_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1' || inputs.build }}'
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+      - name: Intégrer les entitlements dans l’archive
+        working-directory: ios
+        run: |
+          APP_PATH="$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app"
+          WIDGET_PATH="$APP_PATH/PlugIns/WattelierWidgets.appex"
+          codesign --force --sign - --entitlements WattelierWidgets/WattelierWidgets.entitlements "$WIDGET_PATH"
+          codesign --force --sign - --entitlements Wattelier/Support/Wattelier.entitlements "$APP_PATH"
       - name: Vérifier le manifeste archivé
         run: |
           APP_PLIST="$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app/Info.plist"
