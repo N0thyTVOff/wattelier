@@ -2,6 +2,11 @@ name: iOS · Captures App Store
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-app-store-screenshots.yml'
 
 permissions:
   contents: read
