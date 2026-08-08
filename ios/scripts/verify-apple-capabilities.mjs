@@ -52,7 +52,18 @@ async function capabilities(identifier) {
       `Apple a refusé le contrôle de ${identifier} (${response.status})${detail ? ` : ${detail}` : ''}`,
     );
   }
-  if (body.data?.length !== 1) throw new Error(`Bundle ID Apple introuvable : ${identifier}`);
+  if (body.data?.length !== 1) {
+    const appResponse = await fetch(
+      'https://api.appstoreconnect.apple.com/v1/apps/6799259363?fields%5Bapps%5D=bundleId,name',
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const appBody = await appResponse.json();
+    const publishedIdentifier = appBody.data?.attributes?.bundleId ?? 'indisponible';
+    throw new Error(
+      `Bundle ID de provisioning introuvable : ${identifier}. ` +
+        `L’app App Store Connect utilise : ${publishedIdentifier}.`,
+    );
+  }
   return (body.included ?? []).map((item) => item.attributes?.capabilityType).filter(Boolean);
 }
 
