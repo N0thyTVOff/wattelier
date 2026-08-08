@@ -86,3 +86,4 @@ La consommation « Maison » et la consommation « Prises » sont volontairement
 
 Les captures sont générées depuis le mode de démonstration, sans données personnelles, par le
 workflow GitHub Actions `iOS · Captures App Store`. Les JPG produits sont RVB, sans canal alpha.
+La série iPhone cible le compartiment 6,5 pouces demandé par App Store Connect (`1284 × 2778`).

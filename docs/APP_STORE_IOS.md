@@ -57,7 +57,7 @@ l’app déclare ne pas utiliser de chiffrement non exempté.
 - Accès réseau local : l’autorisation sert uniquement à joindre un serveur Wattelier du même réseau.
 - L’accès distant nécessite une adresse HTTPS atteignable, par exemple via Tailscale Serve.
 - Les captures doivent être réalisées à partir du mode démonstration, sans données personnelles.
-- Le workflow **iOS · Captures App Store** produit cinq JPG pour l’iPhone 6,9 pouces et cinq JPG
+- Le workflow **iOS · Captures App Store** produit cinq JPG pour l’iPhone 6,5 pouces et cinq JPG
   pour l’iPad 13 pouces. Les fichiers sont en RVB, sans transparence, et restent disponibles comme
   artefacts GitHub Actions pendant 30 jours.
 - Le fichier de couverture géographique GeoJSON reste vide : Apple ne le demande qu’aux apps de
