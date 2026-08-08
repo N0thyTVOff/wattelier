@@ -39,18 +39,28 @@ jobs:
           test -n "$API_KEY_ID"
           test -n "$API_ISSUER_ID"
           test -n "$API_KEY_P8"
+      - name: Vérifier les capacités Apple du widget
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: node ios/scripts/verify-apple-capabilities.mjs
       - name: Installer XcodeGen
+        if: inputs.version != 'diagnostic'
         run: brew install xcodegen
       - name: Installer la clé App Store Connect
+        if: inputs.version != 'diagnostic'
         env:
           API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
         run: |
           printf '%s' "$API_KEY_P8" > "$RUNNER_TEMP/AuthKey_${API_KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/AuthKey_${API_KEY_ID}.p8"
       - name: Générer le projet Xcode
+        if: inputs.version != 'diagnostic'
         working-directory: ios
         run: xcodegen generate
       - name: Archiver Wattelier
+        if: inputs.version != 'diagnostic'
         working-directory: ios
         run: >-
           xcodebuild archive
@@ -69,6 +79,7 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
           CODE_SIGNING_REQUIRED=NO
       - name: Vérifier le manifeste archivé
+        if: inputs.version != 'diagnostic'
         run: |
           APP_PLIST="$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :UILaunchScreen' "$APP_PLIST" >/dev/null
@@ -76,6 +87,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' "$APP_PLIST" >/dev/null
           test -d "$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app/PlugIns/WattelierWidgets.appex"
       - name: Signer dans le cloud et envoyer à App Store Connect
+        if: inputs.version != 'diagnostic'
         env:
           EXPORT_OPTIONS: ${{ runner.temp }}/ExportOptions.plist
         run: |
