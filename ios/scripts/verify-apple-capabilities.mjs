@@ -114,4 +114,6 @@ for (const identifier of ['com.n0thytvoff.Wattelier', 'com.n0thytvoff.Wattelier.
   }
 }
 
-console.log(`App Groups contrôlé par l’API pour ${verified} App ID(s). La signature de l’IPA reste autoritaire.`);
+console.log(
+  `App Groups contrôlé par l’API pour ${verified} App ID(s). La signature de l’IPA reste autoritaire.`,
+);
