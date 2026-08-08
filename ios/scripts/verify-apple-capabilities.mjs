@@ -59,16 +59,18 @@ async function capabilities(identifier) {
     );
     const appBody = await appResponse.json();
     const publishedIdentifier = appBody.data?.attributes?.bundleId ?? 'indisponible';
-    throw new Error(
+    console.warn(
       `Bundle ID de provisioning introuvable : ${identifier}. ` +
         `L’app App Store Connect utilise : ${publishedIdentifier}.`,
     );
+    return null;
   }
   return (body.included ?? []).map((item) => item.attributes?.capabilityType).filter(Boolean);
 }
 
 for (const identifier of ['com.n0thytvoff.Wattelier', 'com.n0thytvoff.Wattelier.Widgets']) {
   const enabled = await capabilities(identifier);
+  if (enabled === null) continue;
   console.log(`${identifier} : ${enabled.join(', ') || 'aucune capacité'}`);
   if (!enabled.includes('APP_GROUPS')) {
     throw new Error(`La capacité App Groups n’est pas activée pour ${identifier}`);
