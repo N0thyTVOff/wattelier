@@ -65,15 +65,50 @@ async function capabilities(identifier) {
     );
     return null;
   }
-  return (body.included ?? []).map((item) => item.attributes?.capabilityType).filter(Boolean);
+  return {
+    bundleIdId: body.data[0].id,
+    enabled: (body.included ?? []).map((item) => item.attributes?.capabilityType).filter(Boolean),
+  };
+}
+
+async function enableAppGroups(bundleIdId, identifier) {
+  const response = await fetch('https://api.appstoreconnect.apple.com/v1/bundleIdCapabilities', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: {
+        type: 'bundleIdCapabilities',
+        attributes: { capabilityType: 'APP_GROUPS' },
+        relationships: { bundleId: { data: { type: 'bundleIds', id: bundleIdId } } },
+      },
+    }),
+  });
+  if (!response.ok) {
+    const body = await response.json();
+    const detail = body.errors
+      ?.map((error) => error.detail)
+      .filter(Boolean)
+      .join(' · ');
+    throw new Error(
+      `Activation App Groups refusée pour ${identifier} (${response.status})${detail ? ` : ${detail}` : ''}`,
+    );
+  }
+  console.log(`App Groups activé pour ${identifier}.`);
 }
 
 for (const identifier of ['com.n0thytvoff.Wattelier', 'com.n0thytvoff.Wattelier.Widgets']) {
-  const enabled = await capabilities(identifier);
-  if (enabled === null) continue;
-  console.log(`${identifier} : ${enabled.join(', ') || 'aucune capacité'}`);
-  if (!enabled.includes('APP_GROUPS')) {
-    throw new Error(`La capacité App Groups n’est pas activée pour ${identifier}`);
+  const result = await capabilities(identifier);
+  if (result === null) continue;
+  console.log(`${identifier} : ${result.enabled.join(', ') || 'aucune capacité'}`);
+  if (!result.enabled.includes('APP_GROUPS')) {
+    if (process.env.APPLE_CAPABILITIES_FIX === '1') {
+      await enableAppGroups(result.bundleIdId, identifier);
+    } else {
+      throw new Error(`La capacité App Groups n’est pas activée pour ${identifier}`);
+    }
   }
 }
 

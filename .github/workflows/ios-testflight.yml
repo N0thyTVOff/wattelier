@@ -44,6 +44,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APPLE_CAPABILITIES_FIX: ${{ inputs.version == 'repair-widget' && '1' || '0' }}
         run: node ios/scripts/verify-apple-capabilities.mjs
       - name: Installer XcodeGen
         run: brew install xcodegen
@@ -70,8 +71,8 @@ jobs:
           -authenticationKeyID "$API_KEY_ID"
           -authenticationKeyIssuerID "$API_ISSUER_ID"
           DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
-          MARKETING_VERSION='${{ inputs.version == 'diagnostic' && '1.0.0' || inputs.version }}'
-          CURRENT_PROJECT_VERSION='${{ inputs.version == 'diagnostic' && '1' || inputs.build }}'
+          MARKETING_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1.0.0' || inputs.version }}'
+          CURRENT_PROJECT_VERSION='${{ (inputs.version == 'diagnostic' || inputs.version == 'repair-widget') && '1' || inputs.build }}'
           CODE_SIGNING_ALLOWED=NO
           CODE_SIGNING_REQUIRED=NO
       - name: Vérifier le manifeste archivé
@@ -82,7 +83,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' "$APP_PLIST" >/dev/null
           test -d "$RUNNER_TEMP/Wattelier.xcarchive/Products/Applications/Wattelier.app/PlugIns/WattelierWidgets.appex"
       - name: Vérifier la signature et les App Groups
-        if: inputs.version == 'diagnostic'
+        if: inputs.version == 'diagnostic' || inputs.version == 'repair-widget'
         env:
           EXPORT_OPTIONS: ${{ runner.temp }}/ExportOptions.plist
         run: |
@@ -109,7 +110,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$RUNNER_TEMP/widget-entitlements.plist" | grep -F 'group.com.n0thytvoff.Wattelier'
           echo 'La signature App Store partage bien le même App Group.'
       - name: Signer dans le cloud et envoyer à App Store Connect
-        if: inputs.version != 'diagnostic'
+        if: inputs.version != 'diagnostic' && inputs.version != 'repair-widget'
         env:
           EXPORT_OPTIONS: ${{ runner.temp }}/ExportOptions.plist
         run: |
