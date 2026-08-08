@@ -61,18 +61,41 @@ jobs:
         working-directory: ios
         shell: bash
         run: |
-          mkdir -p "AppStoreScreenshots-${{ matrix.family }}/raw"
+          OUTPUT="AppStoreScreenshots-${{ matrix.family }}"
+          mkdir -p "$OUTPUT/raw" "$OUTPUT/png"
           xcrun xcresulttool export attachments \
             --path AppStoreScreenshots.xcresult \
-            --output-path "AppStoreScreenshots-${{ matrix.family }}/raw"
-          find "AppStoreScreenshots-${{ matrix.family }}/raw" -type f -name '*.png' -print0 | while IFS= read -r -d '' source; do
+            --output-path "$OUTPUT/raw"
+          OUTPUT="$OUTPUT" python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import shutil
+
+          output = pathlib.Path(os.environ["OUTPUT"])
+          expected = ["01-aujourdhui", "02-temps-reel", "03-historique", "04-appareils", "05-facturation"]
+          manifest = json.loads((output / "raw" / "manifest.json").read_text())
+          found = {}
+          for test in manifest:
+              for attachment in test.get("attachments", []):
+                  suggested = attachment.get("suggestedHumanReadableName", "")
+                  for name in expected:
+                      if name in suggested:
+                          found[name] = output / "raw" / attachment["exportedFileName"]
+          missing = [name for name in expected if name not in found]
+          if missing:
+              raise SystemExit("Captures absentes du manifeste : " + ", ".join(missing))
+          for name, source in found.items():
+              shutil.copy2(source, output / "png" / f"{name}.png")
+          PY
+          find "$OUTPUT/png" -type f -name '*.png' -print0 | while IFS= read -r -d '' source; do
             base="$(basename "${source%.png}")"
             sips -s format jpeg -s formatOptions 95 "$source" \
-              --out "AppStoreScreenshots-${{ matrix.family }}/${base}.jpg"
+              --out "$OUTPUT/${base}.jpg"
           done
-          test "$(find "AppStoreScreenshots-${{ matrix.family }}" -maxdepth 1 -name '*.jpg' | wc -l | tr -d ' ')" -eq 5
-          rm -rf "AppStoreScreenshots-${{ matrix.family }}/raw"
-          for image in "AppStoreScreenshots-${{ matrix.family }}"/*.jpg; do
+          test "$(find "$OUTPUT" -maxdepth 1 -name '*.jpg' | wc -l | tr -d ' ')" -eq 5
+          rm -rf "$OUTPUT/raw" "$OUTPUT/png"
+          for image in "$OUTPUT"/*.jpg; do
             file "$image"
             sips -g pixelWidth -g pixelHeight -g space "$image"
           done

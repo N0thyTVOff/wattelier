@@ -63,7 +63,7 @@ final class WattelierUITests: XCTestCase {
 
     func testAppStoreScreenshots() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitesting-demo"]
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR", "-uitesting-demo"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 10))
